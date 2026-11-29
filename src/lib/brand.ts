@@ -65,7 +65,7 @@ export const brand = {
   googleMapsApiKey: "",
   // Analytics — set post-scaffold (scripts/analytics_set.py / create_ga4.py); no-op if empty
   ga4MeasurementId: "G-VHZE6NYBPE",
-  clarityProjectId: "",
+  clarityProjectId: "zlbhknc2sk",
   logoUrl: "/images/logo.webp",
   licenseNumbers: ["11245226"] as string[],
   licenseAuthority: "",
