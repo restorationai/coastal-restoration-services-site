@@ -2,7 +2,7 @@
 archetype: "about"
 title: "About Coastal Restoration | Vandenberg Village Restoration Company"
 h1: "About Coastal Restoration"
-meta_description: "Coastal Restoration has served Vandenberg Village since. Meet our restoration team. Locally owned."
+meta_description: "Coastal Restoration serves Vandenberg Village. Meet our restoration team. Locally owned."
 primary_keyword: "coastal restoration services inc vandenberg village"
 secondary_keywords: ["local restoration company", "iicrc certified restoration", "licensed restoration contractor"]
 search_intent: "navigational_trust"
