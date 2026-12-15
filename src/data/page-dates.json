@@ -4,7 +4,7 @@
   "published": "2026-07-30"
  },
  "/about/": {
-  "modified": "2026-12-06",
+  "modified": "2026-12-15",
   "published": "2026-07-30"
  },
  "/accessibility/": {
@@ -232,12 +232,24 @@
   "published": "2026-07-30"
  },
  "/contact/": {
-  "modified": "2026-12-06",
+  "modified": "2026-12-15",
   "published": "2026-07-30"
  },
  "/emergency/": {
   "modified": "2026-12-06",
   "published": "2026-07-30"
+ },
+ "/locations/arroyo-grande-ca/": {
+  "modified": "2026-12-15",
+  "published": "2026-12-15"
+ },
+ "/locations/lompoc-ca/": {
+  "modified": "2026-12-15",
+  "published": "2026-12-15"
+ },
+ "/locations/santa-maria-ca/": {
+  "modified": "2026-12-15",
+  "published": "2026-12-15"
  },
  "/privacy/": {
   "modified": "2026-12-06",
@@ -248,7 +260,7 @@
   "published": "2026-07-30"
  },
  "/service-areas/": {
-  "modified": "2026-12-06",
+  "modified": "2026-12-15",
   "published": "2026-07-30"
  },
  "/service-areas/arroyo-grande-ca/": {
@@ -1996,7 +2008,7 @@
   "published": "2026-07-30"
  },
  "/services/": {
-  "modified": "2026-12-06",
+  "modified": "2026-12-15",
   "published": "2026-07-30"
  },
  "/services/basement-flooding-cleanup/": {
