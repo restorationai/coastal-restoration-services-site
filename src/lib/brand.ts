@@ -34,8 +34,8 @@ export const brand = {
   // keep the canonical NAP number above — humans dial the tracked line,
   // Google sees consistent NAP. Empty = feature off (default at scaffold;
   // filled by the call-tracking provisioning step).
-  trackingPhone: "(805) 590-9385",
-  trackingPhoneRaw: "+18055909385",
+  trackingPhone: "(833) 685-6107",
+  trackingPhoneRaw: "+18336856107",
   email: "tony@callcrs.com",
   hours: "24/7",
   // AVAILABILITY 24/7 (Santino 2026-11-21, scripts/availability.py): calls are
