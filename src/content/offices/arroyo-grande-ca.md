@@ -1,8 +1,8 @@
 ---
 archetype: "office"
 title: "Arroyo Grande, CA Office | Coastal Restoration"
-h1: "Coastal Restoration Arroyo Grande - 24/7 Emergency Plumbing & Water Damage Restoration"
-meta_description: "Coastal Restoration in Arroyo Grande, CA: 558 Camino Mercado. Call (805) 519-7135, open 24/7 for water, fire, mold and storm damage."
+h1: "Coastal Restoration Arroyo Grande"
+meta_description: "Coastal Restoration Arroyo Grande, 365 S Elm St, Arroyo Grande, CA. Call (805) 519-7135, open 24/7 for water, fire, mold and storm damage."
 primary_keyword: "water damage restoration arroyo grande ca"
 secondary_keywords: ["restoration company arroyo grande ca", "coastal restoration arroyo grande"]
 search_intent: "local_commercial"
@@ -11,11 +11,11 @@ manual_override: false
 office_id: "ad445188-14b5-4695-9869-ad40a35487ae"
 office_slug: "arroyo-grande-ca"
 label: "Arroyo Grande"
-display_name: "Coastal Restoration Arroyo Grande - 24/7 Emergency Plumbing & Water Damage Restoration"
-street: "558 Camino Mercado"
+display_name: "Coastal Restoration Arroyo Grande"
+street: "365 S Elm St"
 city: "Arroyo Grande"
 state: "CA"
-zip: "93420"
+zip: null
 phone: "+18055197135"
 phone_display: "(805) 519-7135"
 lat: 35.1185868
@@ -32,9 +32,9 @@ served_area_slugs: ["arroyo-grande-ca"]
 internal_links: []
 breadcrumb: [{"name": "Home", "url": "/"}, {"name": "Service Areas", "url": "/service-areas/"}, {"name": "Arroyo Grande, CA Office"}]
 faq: []
-generated_at: "2026-12-15T16:49:11.788145+00:00"
+generated_at: "2026-12-24T15:22:42.798994+00:00"
 ---
-This is the Arroyo Grande, CA office of Coastal Restoration, doing business here as Coastal Restoration Arroyo Grande - 24/7 Emergency Plumbing & Water Damage Restoration. You can find us at 558 Camino Mercado, Arroyo Grande, CA 93420, and the office's direct line is [(805) 519-7135](tel:+18055197135).
+This is the Arroyo Grande, CA office of Coastal Restoration, doing business here as Coastal Restoration Arroyo Grande. You can find us at 365 S Elm St, Arroyo Grande, CA, and the office's direct line is [(805) 519-7135](tel:+18055197135).
 
 The Arroyo Grande line is answered 24 hours a day, 7 days a week, so a call about water, fire, mold or storm damage reaches our team at any hour.
 
