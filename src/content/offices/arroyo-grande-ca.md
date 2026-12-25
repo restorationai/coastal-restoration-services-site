@@ -18,8 +18,8 @@ state: "CA"
 zip: null
 phone: "+18055197135"
 phone_display: "(805) 519-7135"
-lat: 35.1185868
-lng: -120.5907252
+lat: 35.113497
+lng: -120.599974
 gbp_url: null
 hours_text: "Open 24 hours, 7 days a week"
 is_247: true
@@ -27,12 +27,12 @@ hours_spec: [{"days": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "
 main_city: "Santa Maria "
 main_state: "CA"
 services: ["fire-damage-restoration", "mold-remediation", "water-damage-restoration", "sewage-cleanup", "storm-damage-restoration", "biohazard-cleanup", "contents-restoration", "crawl-space-encapsulation", "emergency-board-up-tarping", "odor-removal", "post-construction-cleaning", "smoke-damage-restoration", "trauma-scene-cleanup"]
-nearby_areas: [{"slug": "oceano-ca", "city": "Oceano", "state": "CA", "miles": 1.5}, {"slug": "grover-beach-ca", "city": "Grover Beach", "state": "CA", "miles": 1.6}, {"slug": "los-berros-ca", "city": "Los Berros", "state": "CA", "miles": 3.7}, {"slug": "callender-ca", "city": "Callender", "state": "CA", "miles": 5.0}, {"slug": "pismo-beach-ca", "city": "Pismo Beach", "state": "CA", "miles": 5.3}, {"slug": "blacklake-ca", "city": "Blacklake", "state": "CA", "miles": 5.6}, {"slug": "edna-ca", "city": "Edna", "state": "CA", "miles": 6.4}, {"slug": "nipomo-ca", "city": "Nipomo", "state": "CA", "miles": 8.0}]
+nearby_areas: [{"slug": "oceano-ca", "city": "Oceano", "state": "CA", "miles": 0.9}, {"slug": "grover-beach-ca", "city": "Grover Beach", "state": "CA", "miles": 1.2}, {"slug": "los-berros-ca", "city": "Los Berros", "state": "CA", "miles": 3.8}, {"slug": "callender-ca", "city": "Callender", "state": "CA", "miles": 4.7}, {"slug": "pismo-beach-ca", "city": "Pismo Beach", "state": "CA", "miles": 5.0}, {"slug": "blacklake-ca", "city": "Blacklake", "state": "CA", "miles": 5.6}, {"slug": "edna-ca", "city": "Edna", "state": "CA", "miles": 6.7}, {"slug": "nipomo-ca", "city": "Nipomo", "state": "CA", "miles": 8.1}]
 served_area_slugs: ["arroyo-grande-ca"]
 internal_links: []
 breadcrumb: [{"name": "Home", "url": "/"}, {"name": "Service Areas", "url": "/service-areas/"}, {"name": "Arroyo Grande, CA Office"}]
 faq: []
-generated_at: "2026-12-24T15:22:42.798994+00:00"
+generated_at: "2026-12-25T15:23:30.831646+00:00"
 ---
 This is the Arroyo Grande, CA office of Coastal Restoration, doing business here as Coastal Restoration Arroyo Grande. You can find us at 365 S Elm St, Arroyo Grande, CA, and the office's direct line is [(805) 519-7135](tel:+18055197135).
 
