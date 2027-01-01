@@ -1,0 +1,23 @@
+{
+  "src": "/images/hero-bg.webp",
+  "phone": "/images/hero-bg-phone.webp",
+  "v": "20261221",
+  "hero_sha": "dd16afc38213070a7a33b3edcec3950b2a1764441ce69344b50234148ce911bd",
+  "subject": "fleet of Coastal Restoration branded vans",
+  "box": [
+    0.1506,
+    0.46,
+    0.9204,
+    0.77
+  ],
+  "fits": true,
+  "whole": true,
+  "aspect": 1.35,
+  "rect": [
+    339,
+    0,
+    1376,
+    768
+  ],
+  "keep_top": 0.8
+}

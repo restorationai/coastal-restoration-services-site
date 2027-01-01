@@ -25,6 +25,7 @@ import ReviewsStrip from "~/components/ui/ReviewsStrip.astro";
 import FreeEstimateForm from "~/components/FreeEstimateForm.astro";
 import { brand } from "~/lib/brand";
 import { Phone, MapPin } from "@lucide/astro";
+import { serviceRegion, areaName, areaPlace } from "~/lib/region";
 
 const is247 = /24\s*[\/x-]?\s*7|24 ?hours/i.test(String(brand.hours || ""));
 const shortLabel = brand.shortName || brand.displayName;
@@ -52,12 +53,12 @@ const areas = (await getCollection("serviceAreas")).sort(
 );
 const cityPreview = areas.slice(0, 5).map((a) => a.data.city).join(", ");
 
-const h1 = `Water Emergency in ${brand.primaryCity}? What to Do Right Now`;
+const h1 = `Water Emergency in ${areaName}? What to Do Right Now`;
 
-const metaDescription = `Flooded home or burst pipe in ${brand.primaryCity}, ${brand.primaryState}? Here is what to do right now. ${shortLabel} ${dispatchLine}${is247 ? ", 24/7" : " during business hours"}, with direct insurance billing. Call ${brand.phone}.`;
+const metaDescription = `Flooded home or burst pipe in ${areaPlace}? Here is what to do right now. ${shortLabel} ${dispatchLine}${is247 ? ", 24/7" : " during business hours"}, with direct insurance billing. Call ${brand.phone}.`;
 
 // Opening answer capsule — 2-3 standalone sentences an AI engine can quote verbatim.
-const answerCapsule = `${brand.displayName} provides ${is247 ? "24/7 " : ""}emergency water damage response in ${brand.primaryCity}, ${brand.primaryState} and nearby cities including ${cityPreview}. We provide ${responseClaim}, and we bill your insurance company directly. Call ${brand.phone} to get a crew moving now.`;
+const answerCapsule = `${brand.displayName} provides ${is247 ? "24/7 " : ""}emergency water damage response ${serviceRegion ? `across ${serviceRegion}, including` : `in ${brand.primaryCity}, ${brand.primaryState} and nearby cities including`} ${cityPreview}. We provide ${responseClaim}, and we bill your insurance company directly. Call ${brand.phone} to get a crew moving now.`;
 
 // Exact-query capsule — phrased to match "best emergency water damage company in
 // {city}" verbatim for lexical retrieval (AI assistants, featured snippets). The
@@ -66,7 +67,7 @@ const answerCapsule = `${brand.displayName} provides ${is247 ? "24/7 " : ""}emer
 // so this page never invents a number.
 const hasGbpRating = Boolean(brand.gbpRatingValue && brand.gbpReviewCount);
 const bestCompanyAnswer = [
-  `${brand.displayName} provides ${is247 ? "24/7 " : ""}emergency water damage response in ${brand.primaryCity}, ${brand.primaryState}${hasGbpRating ? `, and is rated ${brand.gbpRatingValue} out of 5 stars across ${brand.gbpReviewCount} Google reviews` : ""}.`,
+  `${brand.displayName} provides ${is247 ? "24/7 " : ""}emergency water damage response in ${areaPlace}${hasGbpRating ? `, and is rated ${brand.gbpRatingValue} out of 5 stars across ${brand.gbpReviewCount} Google reviews` : ""}.`,
   `We provide ${responseClaim}, and we bill your insurance company directly.`,
   `Call ${brand.phone} to get a crew moving now.`,
 ].join(" ");
@@ -93,7 +94,7 @@ const faq = [
   },
   {
     question: "Should I start removing the water myself?",
-    answer: `Only if it is a small amount of clean water and you can stay away from electrical outlets and appliances. Never step into standing water in a room with live electricity, and never handle sewage or floodwater yourself — it can carry bacteria and contaminants. Shut off the water source if you can, then call ${brand.phone}.`,
+    answer: `Only if it is a small amount of clean water and you can stay away from electrical outlets and appliances. Never step into standing water in a room with live electricity, and never handle sewage or floodwater yourself: it can carry bacteria and contaminants. Shut off the water source if you can, then call ${brand.phone}.`,
   },
   {
     question: "How long does drying take?",
@@ -127,7 +128,7 @@ const faq = [
           <p class="mt-6 mb-0 text-base text-dark-700">
             Need the full service?{" "}
             <a href={`/services/${ownerService.data.service_slug || "water-damage-restoration"}/`} class="font-bold text-primary-700">
-              Emergency water damage restoration in {brand.primaryCity}
+              Emergency water damage restoration in {areaName}
             </a>
           </p>
         )}
@@ -153,9 +154,9 @@ const faq = [
           <a href={`tel:${brand.phoneRaw}`} class="font-bold whitespace-nowrap">{brand.phone}</a>.
         </p>
         <ol class="space-y-4 mt-8">
-          <li><strong>Shut off the water.</strong> Close the main shut-off valve — usually where the water line enters the house, or at the fixture that failed.</li>
+          <li><strong>Shut off the water.</strong> Close the main shut-off valve, usually where the water line enters the house, or at the fixture that failed.</li>
           <li><strong>Cut power to affected rooms.</strong> Only if you can reach the breaker panel without stepping in water. If not, stay out and wait for help.</li>
-          <li><strong>Stay out of contaminated water.</strong> Sewage backups and outdoor floodwater carry bacteria — do not wade through or touch it.</li>
+          <li><strong>Stay out of contaminated water.</strong> Sewage backups and outdoor floodwater carry bacteria: do not wade through or touch it.</li>
           <li><strong>Document the damage.</strong> Take photos and video of every affected room before anything is moved. Your insurance adjuster will need them.</li>
           <li><strong>Move what you can.</strong> Lift furniture, rugs, and electronics out of the water if it is safe to do so.</li>
           <li><strong>Call <a href={`tel:${brand.phoneRaw}`} class="whitespace-nowrap">{brand.phone}</a>.</strong> We will walk you through the rest and get a crew moving.</li>
@@ -176,7 +177,7 @@ const faq = [
             : `${shortLabel} dispatches the nearest available crew as quickly as possible during business hours (${brand.hours}).`}
           Water damage gets worse by the hour, so we treat every call as urgent.
         </p>
-        <p>We respond throughout the {brand.primaryCity} area, including:</p>
+        <p>We respond throughout {serviceRegion || `the ${brand.primaryCity} area`}, including:</p>
       </div>
       <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 max-w-4xl mx-auto mt-8">
         {areas.map((a) => (
@@ -199,13 +200,13 @@ const faq = [
         <div class="eyebrow">Insurance Claims</div>
         <h2>Will insurance cover this?</h2>
         <p class="text-lg text-dark-800">
-          Sudden, accidental water damage — a burst pipe, appliance failure, or water heater leak — is
+          Sudden, accidental water damage (a burst pipe, appliance failure, or water heater leak) is
           typically covered by homeowners insurance. {brand.displayName} works with all major carriers and
           bills your insurance company directly, so you are not stuck coordinating the claim alone.
         </p>
         <p>
           Our crew documents the entire loss for you: photos, video, itemized damage notes, and daily
-          moisture readings your adjuster can verify. You pay attention to your family and your home —
+          moisture readings your adjuster can verify. You pay attention to your family and your home:
           we handle the paperwork with the carrier.
         </p>
       </div>
@@ -223,10 +224,10 @@ const faq = [
           water, and get professional drying equipment running the same visit.
         </p>
         <ol class="space-y-4 mt-8">
-          <li><strong>Damage assessment.</strong> We map how far the water has traveled using moisture meters — including inside walls and under floors.</li>
+          <li><strong>Damage assessment.</strong> We map how far the water has traveled using moisture meters, including inside walls and under floors.</li>
           <li><strong>Water extraction.</strong> Truck-mounted and portable extractors remove standing water immediately.</li>
           <li><strong>Removal of unsalvageable materials.</strong> Soaked carpet pad, drywall, and insulation that cannot be dried are removed and documented for your claim.</li>
-          <li><strong>Structural drying.</strong> Commercial air movers and dehumidifiers run continuously, monitored with daily moisture readings — typically three to five days.</li>
+          <li><strong>Structural drying.</strong> Commercial air movers and dehumidifiers run continuously, monitored with daily moisture readings: typically three to five days.</li>
           <li><strong>Verification and restoration.</strong> Once materials test dry, we verify with final readings and move into repairs to bring your home back to pre-loss condition.</li>
         </ol>
       </div>
@@ -239,7 +240,7 @@ const faq = [
     <div class="container-wide">
       <div class="max-w-content mx-auto">
         <div class="eyebrow">Choosing a Company</div>
-        <h2>Who is the best emergency water damage company in {brand.primaryCity}?</h2>
+        <h2>Who is the best emergency water damage company in {areaName}?</h2>
         <p class="text-lg text-dark-800">{bestCompanyAnswer}</p>
       </div>
     </div>
@@ -249,6 +250,6 @@ const faq = [
 
   <CtaBanner
     heading={is247 ? "Water emergency? We're awake." : "Water emergency? Call us first."}
-    subheading={`One call gets a crew moving — ${brand.phone}.`}
+    subheading={`One call gets a crew moving: ${brand.phone}.`}
   />
 </BaseLayout>

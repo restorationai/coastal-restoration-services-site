@@ -3,12 +3,15 @@ import { getEntry, getCollection, type CollectionEntry } from "astro:content";
 import BaseLayout from "~/layouts/BaseLayout.astro";
 import CtaBanner from "~/components/CtaBanner.astro";
 import FAQSection from "~/components/FAQSection.astro";
+import HomeFaq from "~/components/HomeFaq.astro";
+import { homeFaq } from "~/lib/homeFaq";
 import InternalLinks from "~/components/InternalLinks.astro";
 import Hero from "~/components/ui/Hero.astro";
 import VideoEmbed from "~/components/VideoEmbed.astro";
 import TrustStrip from "~/components/ui/TrustStrip.astro";
 import InsuranceBanner from "~/components/ui/InsuranceBanner.astro";
 import HomeProof from "~/components/ui/HomeProof.astro";
+import HomeAwards from "~/components/ui/HomeAwards.astro";
 import AboutSection from "~/components/ui/AboutSection.astro";
 import ServicesStrip from "~/components/ui/ServicesStrip.astro";
 import ProcessSection from "~/components/ui/ProcessSection.astro";
@@ -18,13 +21,21 @@ import RecentWork from "~/components/RecentWork.astro";
 import ProudlyServing from "~/components/ui/ProudlyServing.astro";
 import ReviewsSection from "~/components/ui/ReviewsSection.astro";
 import { brand } from "~/lib/brand";
+import { googleNameOr } from "~/lib/siteName";
 import homepageServices from "~/data/homepage-services.json";
 import { workPairs } from "~/data/work";
+import { regionHeadline, regionSentence } from "~/lib/region";
 
 const entry = await getEntry("pages", "home");
-if (!entry) throw new Error("Missing content: pages/home.md — has Skill 3 rendered yet?");
+if (!entry) throw new Error("Missing content: pages/home.md, has Skill 3 rendered yet?");
 const { Content } = await entry.render();
 const data = entry.data;
+// SERVICE REGION (Santino 2026-11-19): the homepage speaks to the whole
+// region. The generated h1/title/meta name the home city, so the tail is
+// swapped at render (no-op when serviceRegion is empty or already named).
+const homeH1 = regionHeadline(data.h1);
+const homeTitle = regionHeadline(data.title);
+const homeMeta = regionSentence(data.meta_description);
 
 const heroImage = data.hero || "/images/hero-bg.webp";
 
@@ -42,15 +53,18 @@ const services = pinnedServices.length
   : (allServices as CollectionEntry<"services">[])
       .sort((a, b) => (b.data.priority || 0) - (a.data.priority || 0))
       .slice(0, 6);
+// Homepage FAQ (Santino 2026-11-01): money-term questions answered with
+// facts on file; the same list is the page's FAQPage JSON-LD.
+const faqItems = homeFaq();
 ---
 
 <BaseLayout
-  title={data.title}
-  meta_description={data.meta_description}
+  title={homeTitle}
+  meta_description={homeMeta}
   hero_image_url={heroImage}
-  schema_stubs={["organization", "website", "local-business"]}
+  schema_stubs={["organization", "website", "local-business", ...(faqItems.length ? ["faq"] : [])]}
   schema_ctx={{ archetype: "home" }}
-  faq={data.faq}
+  faq={faqItems}
 >
   {/* Homepage hero background. DEFAULT for new builds: a branded small-fleet
       scene (3-5 matched vehicles in the client's brand-color livery, region-
@@ -58,7 +72,7 @@ const services = pinnedServices.length
       per the client's image-style-guide.md "Homepage hero" spec, uploaded to
       R2 at brand/hero-fleet.webp and referenced via brand.imagesBase — or
       dropped into public/images/hero-bg.webp if R2 isn't provisioned yet. */}
-  <Hero title={data.h1} subtitle={data.meta_description} backgroundImage="/images/hero-bg.webp" />
+  <Hero title={homeH1} subtitle={homeMeta} backgroundImage="/images/hero-bg.webp" />
 
   <TrustStrip />
   <InsuranceBanner />
@@ -68,7 +82,10 @@ const services = pinnedServices.length
       Replaces ReviewsStrip on the homepage (same rating + snippets job). */}
   <HomeProof />
 
-  <AboutSection imageSrc="/images/team.webp" imageAlt={`${brand.displayName} technician loading a branded service van`}>
+  {/* Awards (Santino 11-01): its own section, strongest first, each linked. */}
+  <HomeAwards />
+
+  <AboutSection imageSrc="/images/team.webp" imageAlt={`${googleNameOr(brand.displayName)} technician loading a branded service van`}>
     <p>
       {/* Vertical copy — never hardcode a trade phrase here (industry-bleed
           audit 2026-07-31: this paragraph shipped All Pro's plumbing identity
@@ -102,7 +119,7 @@ const services = pinnedServices.length
             discovery.
           </p>
         </div>
-        <img src="/images/dependable-service.webp" alt="The Coastal Restoration Services team" width="800" height="450"
+        <img src="/images/dependable-service.webp" alt="The Coastal Restoration - 24/7 Emergency Plumbing, Water Damage Restoration &amp; Mold Remediation Services team" width="800" height="450"
           class="rounded-2xl shadow-lg w-full object-cover" loading="lazy" />
       </div>
       <h3 class="text-2xl font-black uppercase tracking-tighter text-dark mb-6 text-center">Hear It From Our Customers</h3>
@@ -123,7 +140,7 @@ const services = pinnedServices.length
 
   <CtaBanner heading="24/7 Emergency Response" subheading="We answer the phone day and night. Insurance billing accepted." />
 
-  <FAQSection faq={data.faq} />
+  <HomeFaq extra={data.faq} />
 
   <section class="bg-white py-20 border-t border-dark/10">
     <div class="container-wide max-w-6xl mx-auto prose prose-xl prose-invert prose-headings:font-black prose-headings:uppercase prose-headings:tracking-tighter prose-a:text-primary-700 text-dark/70">

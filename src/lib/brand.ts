@@ -4,15 +4,24 @@
 
 export const brand = {
   slug: "coastal-restoration-services",
-  displayName: "Coastal Restoration Services Inc",
-  shortName: "Coastal Restoration Services Inc",
+  displayName: "Coastal Restoration",
+  shortName: "Coastal Restoration",
   legalName: "Coastal Restoration Services Inc",
   // Registered DBA / trade name — filled by rename_site_sync.py the moment
   // the state approves the client's DBA filing (empty until then). When set,
   // the footer carries the "[legal] doing business as [DBA]" line and schema
   // declares it as the business name, so Google/BrightLocal find the new
   // name corroborated on the site before and during the GBP rename.
-  dbaName: "",
+  dbaName: "Coastal Restoration - 24/7 Emergency Plumbing, Water Damage Restoration & Mold Remediation",
+  // THE BUSINESS NAME every name block prints (Santino 2026-12-06,
+  // scripts/site_name_match.py): Google's public name for the main profile,
+  // or the full new name once the rename switched the site. Read through
+  // src/lib/siteName.ts googleNameOr(). Empty = each block's older field.
+  googleName: "Coastal Restoration - 24/7 Emergency Plumbing, Water Damage Restoration & Mold Remediation",
+  // Brand name as text beside the header logo (Santino 2026-11-21): set
+  // ONLY by the rename flow (header_name_rollout.py) from the Citations
+  // Building stage on. false = logo only.
+  headerName: true,
   domain: "callcrs.com",
   canonicalUrl: "https://callcrs.com",
   phone: "(805) 345-7440",
@@ -25,13 +34,26 @@ export const brand = {
   // keep the canonical NAP number above — humans dial the tracked line,
   // Google sees consistent NAP. Empty = feature off (default at scaffold;
   // filled by the call-tracking provisioning step).
-  trackingPhone: "(805) 590-9385",
-  trackingPhoneRaw: "+18055909385",
+  trackingPhone: "(833) 685-6107",
+  trackingPhoneRaw: "+18336856107",
   email: "tony@callcrs.com",
   hours: "24/7",
+  // AVAILABILITY 24/7 (Santino 2026-11-21, scripts/availability.py): calls are
+  // answered 24/7 (the AI receptionist), every trade, default true; false only
+  // when the client said not to. Separate from the emergency-SERVICE rule
+  // (emergency_policy.py, the `hours` gate above). openingHoursSpec = the
+  // schema hours (scripts/schema_hours.py): 24/7 when available, else the
+  // real Google hours, else none.
+  available247: true,
+  openingHoursSpec: [{"days": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], "opens": "00:00", "closes": "23:59"}] as { days: string[]; opens: string; closes: string }[],
   foundedYear: "",
   primaryCity: "Santa Maria",
   primaryState: "CA",
+  // SERVICE REGION (Santino 2026-11-19): multi-metro clients name the region
+  // on every region-wide surface (see src/lib/region.ts); city pages and the
+  // address/NAP keep the city. Empty = one-metro client, city wording.
+  serviceRegion: "Santa Maria, CA & the Central Coast",
+  serviceRegionDetail: "Orcutt, Nipomo, Lompoc, Arroyo Grande, Pismo Beach, San Luis Obispo, Solvang",
   // primaryCity/primaryState = the #1 MARKETING city (headlines, coverage
   // copy). addressCity/addressState = where the business PHYSICALLY is.
   // They are usually the same and often diverge (DISS: Farrell PA office,
@@ -48,7 +70,7 @@ export const brand = {
   googleMapsApiKey: "",
   // Analytics — set post-scaffold (scripts/analytics_set.py / create_ga4.py); no-op if empty
   ga4MeasurementId: "G-VHZE6NYBPE",
-  clarityProjectId: "",
+  clarityProjectId: "zlbhknc2sk",
   logoUrl: "/images/logo.webp",
   licenseNumbers: ["11245226"] as string[],
   licenseAuthority: "",
@@ -60,19 +82,21 @@ export const brand = {
   licensedInsuredAttested: false as boolean,
   certifications: ["IICRC Certified Firm", "WRT (Water Damage Restoration Technician)", "ASD (Applied Structural Drying)"] as string[],
   trustBadges: [] as string[],
-  jobPhotos: [] as string[],
-  sameAsUrls: ["https://facebook.com/JustCallCRS", "https://www.instagram.com/coastalrestorationca/", "https://www.facebook.com/p/Coastal-Restoration-Group-100067035034261/", "https://maps.google.com/maps?cid=9173788747863866509", "https://www.bing.com/maps?ss=ypid.YN63B35A1F1F185968"] as string[],
+  jobPhotos: ["https://nyscciinkhlutvqkgyvq.supabase.co/storage/v1/object/public/branding/CO-1785186518304/site-gallery/d3ed0e3fe6d3c456cd77.jpg", "https://nyscciinkhlutvqkgyvq.supabase.co/storage/v1/object/public/branding/CO-1785186518304/site-gallery/c5c13c2ffcbeabe11974.jpg", "https://nyscciinkhlutvqkgyvq.supabase.co/storage/v1/object/public/branding/CO-1785186518304/site-gallery/2e504c367ce46ba06b4e.jpg", "https://nyscciinkhlutvqkgyvq.supabase.co/storage/v1/object/public/branding/CO-1785186518304/site-gallery/34de09e546ea4ddc5910.jpg", "https://nyscciinkhlutvqkgyvq.supabase.co/storage/v1/object/public/branding/CO-1785186518304/site-gallery/354bb3a1ddef5ef387da.jpg", "https://nyscciinkhlutvqkgyvq.supabase.co/storage/v1/object/public/branding/CO-1785186518304/site-gallery/66a4d65e602136e7950e.jpg", "https://nyscciinkhlutvqkgyvq.supabase.co/storage/v1/object/public/branding/CO-1785186518304/site-gallery/589ea1524e279c78eae2.jpg", "https://nyscciinkhlutvqkgyvq.supabase.co/storage/v1/object/public/branding/CO-1785186518304/site-gallery/a0e2a04e5866d7682104.jpg", "https://nyscciinkhlutvqkgyvq.supabase.co/storage/v1/object/public/branding/CO-1785186518304/site-gallery/a75557c6ee8aa8b1ac91.jpg", "https://nyscciinkhlutvqkgyvq.supabase.co/storage/v1/object/public/branding/CO-1785186518304/site-gallery/ead516a3c0ca6435ddd1.jpg"] as string[],
+  sameAsUrls: ["https://facebook.com/JustCallCRS", "https://www.instagram.com/coastalrestorationca/", "https://www.facebook.com/p/Coastal-Restoration-Group-100067035034261/", "https://maps.google.com/maps?cid=9173788747863866509", "https://www.bing.com/maps?ss=ypid.YN63B35A1F1F185968", "https://homeguide.com/ca/santa-maria/water-damage-restoration/coastal-restoration---24-7-emergency-plumbing--water-damage-restoration---mold-remediation-SiydRs-uS"] as string[],
+  credentials: [{"name": "Contractor License", "kind": "license", "number": "11245226", "state": "CA", "url": "https://www.cslb.ca.gov/OnlineServices/CheckLicenseII/CheckLicense.aspx", "holder": "company"}, {"name": "IICRC Certified Firm", "kind": "certification", "authority": "IICRC", "holder": "company"}, {"name": "WRT (Water Damage Restoration Technician)", "kind": "certification", "holder": "company"}, {"name": "ASD (Applied Structural Drying)", "kind": "certification", "holder": "company"}] as { name: string; kind: string; number?: string; authority?: string; url?: string; since?: string; state?: string; holder?: string; course?: string }[],
+  credentialsLine: [{"text": "Licensed in CA (#11245226)"}, {"text": "IICRC Certified Firm"}, {"text": "WRT (Water Damage Restoration Technician)"}, {"text": "ASD (Applied Structural Drying)"}] as { text: string; url?: string }[],
   // GBP rating fields — synced from the live Google Business Profile by
   // scripts/sync_brand_reviews.py; never hand-edited (real ratings only).
   gbpRatingValue: "5.0",
-  gbpReviewCount: "28",
+  gbpReviewCount: "32",
   gbpReviews: [
+    { author: "Ahmed", rating: 5, text: "Super patient and super clear about what to do while waiting for help with water damage, highly recommend this crew", when: "November 2026" },
+    { author: "Robert", rating: 5, text: "Learned from Coastal Restoration Services that regular cleaning doesn't get rid of all the fine dust after construction. Excellent advice, quality team.", when: "November 2026" },
     { author: "Michael", rating: 5, text: "Helped me understand easy to work with", when: "October 2026" },
     { author: "George", rating: 5, text: "Yes i highly recommend. Coastal rushed to the scene on the weekend and promptly provided valued feedback. We were able to move forward with our situation forthwith. Very satisfied with outcome.", when: "July 2026" },
     { author: "Al", rating: 5, text: "We were very satisfied with the work they did. You would never know that we had a mold problem or that the lower 2 feet of our walls surrounding the refrigerator were replaced.", when: "July 2026" },
     { author: "Alejandra", rating: 5, text: "Speedy work and very well done. Flexible with scheduling days and left very happy with the service. Recommend.", when: "July 2026" },
-    { author: "Alejandro", rating: 5, text: "I was moving my washer when the water line snapped off the wall. Did not expect it to flood the way it did, it got bad pretty fast. First thing I thought about was mold, so I called CRS right away. I was pretty stressed when the owner Tony showed up but he immediately put me at ease. Walked me…", when: "July 2026" },
-    { author: "John", rating: 5, text: "Tony and his crew did a fantastic and quick job to repair the first floor water damage of our condo! Great work at a very reasonable price!!", when: "July 2026" },
   ] as { author: string; rating: number; text: string; when: string }[],
   tagline: "24/7 restoration services in Santa Maria, CA.",
   ctaLabel: "24/7 Emergency Line",
@@ -85,7 +109,7 @@ export const brand = {
   tradeNoun: "restoration",
   specialistPhrase: "Damage Restoration Specialists",
   announcementSuffix: "24/7 Emergency Response",
-  homeAboutBlurb: "Coastal Restoration Services Inc serves Santa Maria and the surrounding CA area with full-service damage restoration. From emergency water extraction, structural drying, and mold remediation to fire and smoke cleanup, sewage removal, and crawl space encapsulation, our technicians handle it all, and we answer the phone 24/7, so help is on the way the moment something goes wrong.",
+  homeAboutBlurb: "Coastal Restoration serves Santa Maria and the surrounding CA area with full-service damage restoration. From emergency water extraction, structural drying, and mold remediation to fire and smoke cleanup, sewage removal, and crawl space encapsulation, our technicians handle it all, and we answer the phone 24/7, so help is on the way the moment something goes wrong.",
 } as const;
 
 export const entityId = `${brand.canonicalUrl}/#identity`;

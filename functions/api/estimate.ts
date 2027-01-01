@@ -28,6 +28,7 @@
 // Brand identity (client email, phone, domain) is imported from the site's own
 // brand.ts so this file is identical across client sites.
 import { brand } from "../../src/lib/brand";
+import { isMetaLpLead, isPaidLpLead, screenSubmission, stampNotifyStatus, storeSubmission } from "../_shared/form-screen";
 
 type Env = {
   SENDGRID_API_KEY?: string;
@@ -53,6 +54,27 @@ const json = (body: unknown, status = 200) =>
 
 const clean = (v: unknown, max: number) =>
   String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+
+// The client's own switch for this alert (Santino 12-02, the app's Alerts and
+// notifications section): integration_settings.call_alerts.website_lead. Only
+// an explicit false turns it off; missing or unreadable is on, so a lookup
+// failure never drops a lead alert. Off skips the client email + text only;
+// the lead is still saved to the app and the customer still gets their replies.
+async function websiteLeadAlertOn(env: Env): Promise<boolean> {
+  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY || !env.COMPANY_ID) return true;
+  try {
+    const r = await fetch(
+      `${env.SUPABASE_URL}/rest/v1/companies?id=eq.${env.COMPANY_ID}&select=integration_settings&limit=1`,
+      { headers: { apikey: env.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}` } }
+    );
+    if (!r.ok) return true;
+    const rows = (await r.json()) as
+      { integration_settings?: { call_alerts?: { website_lead?: unknown } } }[] | null;
+    return rows?.[0]?.integration_settings?.call_alerts?.website_lead !== false;
+  } catch {
+    return true;
+  }
+}
 
 // Who gets the lead email. Live value comes from the app DB so the client can
 // change it without a site redeploy: companies.email -> companies.transfer_primary_email
@@ -100,7 +122,7 @@ async function sendEmail(env: Env, lead: Record<string, string>, toEmail: string
   const payload: Record<string, unknown> = {
     personalizations: [{ to: toEmail.split(",").map((e) => ({ email: e.trim() })) }],
     from: { email: FROM_EMAIL, name: `${brand.displayName} Website` },
-    subject: `New Free Estimate request — ${lead.name}, ${lead.city}`,
+    subject: `New Free Estimate request from ${lead.name}, ${lead.city}`,
     content: [{ type: "text/plain", value: lines }],
   };
   if (lead.email && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(lead.email)) {
@@ -119,12 +141,31 @@ async function sendEmail(env: Env, lead: Record<string, string>, toEmail: string
   return `error:${r.status}:${(await r.text()).slice(0, 200)}`;
 }
 
+// Contact-scam gate (Grizzly/Brian 2026-12-04: "You are responding to a scam
+// email"). The classic contractor scam ("Renovation Proposal Request ...
+// contact me only on WhatsApp", "I am hearing impaired, email only") gets
+// no automatic reply from us: our "We got your request" email went to one,
+// the scammer answered it, and the reply (reply-to = the client's inbox)
+// read to the client as us talking to scammers. The office alert and the
+// CRM row still go out, so a real lead is never lost; only OUR automatic
+// replies to the lead (email + text) are skipped.
+function looksLikeContactScam(lead: Record<string, string>): boolean {
+  const t = `${lead.name || ""} ${lead.city || ""} ${lead.description || ""}`
+    .toLowerCase().replace(/\s+/g, " ");
+  if (/\bwhats\s?app\b/.test(t) && /\bonly\b/.test(t)) return true;
+  if (/\b(contact|reach|text|email|message) me (only|strictly|exclusively)\b/.test(t)) return true;
+  if (/\b(hearing[- ]impaired|i am deaf|i'm deaf|i’m deaf|speech[- ]impaired)\b/.test(t)) return true;
+  if (/\brenovation proposal\b/.test(t)) return true;
+  return false;
+}
+
 async function sendLeadAutoReply(env: Env, lead: Record<string, string>): Promise<string> {
   // C13 (Santino 2026-09-16): the instant "we got it" email to the LEAD.
   // Transactional, once, only when they volunteered an email. Reply-to is
   // the business's real inbox so answering reaches the client directly.
   // The push to CALL mirrors the post-submit screen: an emergency lead who
   // calls converts; one who waits for a callback keeps shopping.
+  if (looksLikeContactScam(lead)) return "skipped:scam-pattern";
   if (!env.SENDGRID_API_KEY) return "skipped:no-key";
   const to = (lead.email || "").trim();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) return "skipped:no-email";
@@ -152,7 +193,7 @@ async function sendLeadAutoReply(env: Env, lead: Record<string, string>): Promis
       personalizations: [{ to: [{ email: to }] }],
       from: { email: FROM_EMAIL, name: brand.displayName },
       reply_to: { email: (brand.email || FROM_EMAIL), name: brand.displayName },
-      subject: `We got your request — ${brand.displayName}`,
+      subject: `We got your request, ${brand.displayName}`,
       content: [{ type: "text/plain", value: lines }],
     }),
   });
@@ -226,6 +267,32 @@ async function twilioSend(
   return { ok: r.ok, err: r.ok ? "" : `${r.status}:${(await r.text()).slice(0, 120)}` };
 }
 
+// REPLY NOTE (Santino 12-15, Zerorez: Podium shows our sending number as the "customer", so a CSR
+// who answers the alert text writes to us, not the lead; 12-08 "Hello Meredith..."). Per client:
+// integration_settings.lead_alert_reply_note = true adds one line with the lead's own number.
+// Only an explicit true turns it on; a failed lookup leaves the alert as it was. No colons, no em dashes.
+async function replyNoteOn(env: Env): Promise<boolean> {
+  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY || !env.COMPANY_ID) return false;
+  try {
+    const rows = (await sbGet(env, `companies?id=eq.${env.COMPANY_ID}&select=integration_settings&limit=1`)) as
+      { integration_settings?: { lead_alert_reply_note?: unknown } }[] | null;
+    return rows?.[0]?.integration_settings?.lead_alert_reply_note === true;
+  } catch {
+    return false;
+  }
+}
+
+/** "(703) 555-0142" from any US number the form took; anything else as typed. */
+function displayPhone(raw: string): string {
+  const d = String(raw || "").replace(/\D/g, "");
+  const ten = d.length === 11 && d.startsWith("1") ? d.slice(1) : d;
+  return ten.length === 10 ? `(${ten.slice(0, 3)}) ${ten.slice(3, 6)}-${ten.slice(6)}` : String(raw || "").trim();
+}
+
+function replyNote(phone: string): string {
+  return `Replies here don't reach the customer. Call or text them at ${displayPhone(phone)}.`;
+}
+
 async function sendSms(env: Env, lead: Record<string, string>): Promise<string> {
   // RECIPIENTS (Bob/RT Olson 2026-09-15): the client-managed SMS list
   // (integration_settings.lead_notify_sms, edited on the Lead Notifications
@@ -250,7 +317,8 @@ async function sendSms(env: Env, lead: Record<string, string>): Promise<string> 
 
   const body =
     `New estimate request: ${lead.name} ${lead.phone} ${lead.city}` +
-    (lead.description ? ` — ${lead.description.slice(0, 80)}` : "");
+    (lead.description ? `. ${lead.description.slice(0, 80)}` : "") +
+    (await replyNoteOn(env) ? `\n${replyNote(lead.phone)}` : "");
 
   let sent = 0;
   let lastErr = "";
@@ -269,12 +337,13 @@ async function sendProspectSms(env: Env, lead: Record<string, string>): Promise<
   // phone line — a submitted-then-called lead closes; one that waits for
   // a callback shops on.
   if (lead.sms_consent !== "yes") return "skipped:no-consent";
+  if (looksLikeContactScam(lead)) return "skipped:scam-pattern";
   if (!lead.phone) return "skipped:no-phone";
   const sender = await resolveSmsSender(env);
   if ("skip" in sender) return sender.skip;
   const displayPhone = (brand.phone || brand.phoneRaw || "").trim();
   const body =
-    `${brand.shortName || brand.displayName}: got your request — ` +
+    `${brand.shortName || brand.displayName}: got your request, ` +
     `we're on it and will call you shortly.` +
     (displayPhone ? ` For emergencies call us now: ${displayPhone}.` : "") +
     ` Reply STOP to opt out.`;
@@ -292,7 +361,7 @@ async function insertContact(env: Env, lead: Record<string, string>): Promise<st
     pipeline_stage: "Inbound",
     role: "Other",
     tags: ["website", "free-estimate"],
-    notes: `${lead.description || "(no description)"} — via ${brand.domain} free estimate form` +
+    notes: `${lead.description || "(no description)"}. Via ${brand.domain} free estimate form` +
       ` [source: ${lead.lead_source}${lead.attribution ? `; ${lead.attribution}` : ""}]`,
   };
   if (lead.email) row.email = lead.email;
@@ -334,7 +403,7 @@ async function insertContact(env: Env, lead: Record<string, string>): Promise<st
   return `error:${r.status}:${errText}`;
 }
 
-export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
+export const onRequestPost: PagesFunction<Env> = async ({ request, env, waitUntil }) => {
   let data: Record<string, unknown>;
   try {
     data = (await request.json()) as Record<string, unknown>;
@@ -375,46 +444,124 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     return json({ ok: false, error: "missing-required-fields" }, 400);
   }
 
-  const toEmail = await resolveRecipient(env).catch(() => (brand.email || "").trim());
+  // TEST MODE (Marketing 12-05, same contract as the RT Olson Meta LP 11-29):
+  // the header x-rankai-test: 1 runs everything (row stored, recipient + alert
+  // switch resolved, lead screen asked) and then sends nothing: every channel
+  // "skipped:test", notify_status.test = true (the leads sweep and the
+  // Conversions API sync skip it). The row id is returned so the tester can
+  // read the stamps and delete it. Browsers never send this header.
+  const isTest = request.headers.get("x-rankai-test") === "1";
+  // LAUNCH TEST (Santino 12-15, standing default for every LP/site launch: scripts/launch_test_lead.py):
+  // the header x-rankai-launch-test: 1 sends the REAL office alert email + text (so a launch proves
+  // delivery end to end) and nothing else: no lead screen, no reply to the "lead" (it is us), no CRM
+  // contact. The row is stored as notify_status {test, launch_test} from the start, so lead counts,
+  // the leads sweep, "X left" claims and the Conversions API never count it. The row id comes back.
+  const isLaunchTest = !isTest && request.headers.get("x-rankai-launch-test") === "1";
 
-  const [email, sms, db, prospectSms, autoReply] = await Promise.all([
-    sendEmail(env, lead, toEmail).catch((e) => `error:${String(e).slice(0, 200)}`),
-    sendSms(env, lead).catch((e) => `error:${String(e).slice(0, 200)}`),
-    insertContact(env, lead).catch((e) => `error:${String(e).slice(0, 200)}`),
-    sendProspectSms(env, lead).catch((e) => `error:${String(e).slice(0, 200)}`),
-    sendLeadAutoReply(env, lead).catch((e) => `error:${String(e).slice(0, 200)}`),
-  ]);
+  // EVERY submission is its own event row (Santino 2026-09-10), stored FIRST
+  // (12-05) so the lead screen can key its verdict on the row id; the outcome
+  // of each send is stamped onto it as notify_status afterwards.
+  const row = {
+    company_id: env.COMPANY_ID || null,
+    name: lead.name, phone: lead.phone, city: lead.city,
+    email: lead.email || null, description: lead.description || null,
+    lead_source: lead.lead_source, attribution: lead.attribution || null,
+  };
+  const rowId = await storeSubmission(env, isTest ? { ...row, notify_status: { test: true } }
+    : isLaunchTest ? { ...row, notify_status: { test: true, launch_test: true } } : row);
 
-  // EVERY submission is its own event row (Santino 2026-09-10), now
-  // carrying notify_status (2026-09-15: the RT Olson "did the client get
-  // the email?" hunt becomes a glance at the card).
-  if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
-    await fetch(`${env.SUPABASE_URL}/rest/v1/marketing_form_submissions`, {
-      method: "POST",
-      headers: {
-        apikey: env.SUPABASE_SERVICE_ROLE_KEY,
-        Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
-        "Content-Type": "application/json", Prefer: "return=minimal",
-      },
-      body: JSON.stringify({
-        company_id: env.COMPANY_ID || null,
-        name: lead.name, phone: lead.phone, city: lead.city,
-        email: lead.email || null, description: lead.description || null,
-        lead_source: lead.lead_source, attribution: lead.attribution || null,
-        notify_status: { email: { status: email, to: toEmail },
-                         sms: { status: sms },
-                         prospect_sms: { status: prospectSms,
-                                         consent: lead.sms_consent === "yes" },
-                         auto_reply: { status: autoReply } },
-      }),
-    }).catch(() => null);
+  // The screen + every send, stamped onto the row. Returns the old response
+  // body so a lead we could NOT store still gets the old synchronous answer.
+  const deliver = async (): Promise<{ ok: boolean; body: Record<string, unknown> }> => {
+    const alertOn = await websiteLeadAlertOn(env);
+    const toEmail = await resolveRecipient(env).catch(() => (brand.email || "").trim());
+
+    // LEAD SCREEN (Santino 12-05): a vendor pitch, job seeker, lead broker or
+    // test the screen clearly calls "not" alerts nobody. Timeout / error /
+    // "lead" = alert exactly as before (never drop a real lead). Meta LP
+    // leads follow the same rule: only a clear "not" holds them back.
+    const screen = isLaunchTest ? "skipped:launch-test" : await screenSubmission(rowId);
+    const held = screen === "not";
+    const LT = "skipped:launch-test";
+    const HELD = "skipped:screen-not";
+
+    if (isTest) {
+      if (rowId) {
+        await stampNotifyStatus(env, rowId, {
+          test: true, screen, alert_on: alertOn,
+          meta_lp: isMetaLpLead(lead.attribution),
+          paid_lp: isPaidLpLead(lead.attribution, new URL(request.url).hostname),
+          email: { status: "skipped:test", to: toEmail },
+          sms: { status: "skipped:test" },
+          prospect_sms: { status: "skipped:test", consent: lead.sms_consent === "yes" },
+          auto_reply: { status: "skipped:test" },
+        });
+      }
+      return { ok: true, body: { ok: true, test: true, screen } };
+    }
+
+    const [email, sms, db, prospectSms, autoReply] = await Promise.all([
+      held ? Promise.resolve(HELD)
+        : alertOn ? sendEmail(env, lead, toEmail).catch((e) => `error:${String(e).slice(0, 200)}`)
+        : Promise.resolve("skipped:alert-off"),
+      held ? Promise.resolve(HELD)
+        : alertOn ? sendSms(env, lead).catch((e) => `error:${String(e).slice(0, 200)}`)
+        : Promise.resolve("skipped:alert-off"),
+      isLaunchTest ? Promise.resolve(LT)
+        : insertContact(env, lead).catch((e) => `error:${String(e).slice(0, 200)}`),
+      held ? Promise.resolve(HELD) : isLaunchTest ? Promise.resolve(LT)
+        : sendProspectSms(env, lead).catch((e) => `error:${String(e).slice(0, 200)}`),
+      held ? Promise.resolve(HELD) : isLaunchTest ? Promise.resolve(LT)
+        : sendLeadAutoReply(env, lead).catch((e) => `error:${String(e).slice(0, 200)}`),
+    ]);
+
+    // notify_status (2026-09-15: the RT Olson "did the client get the email?"
+    // hunt becomes a glance at the card) + the screen verdict.
+    const ns: Record<string, unknown> = {
+      screen,
+      email: { status: email, to: toEmail },
+      sms: { status: sms },
+      prospect_sms: { status: prospectSms, consent: lead.sms_consent === "yes" },
+      auto_reply: { status: autoReply },
+    };
+    if (isLaunchTest) { ns.test = true; ns.launch_test = true; ns.db = db; }
+    if (isMetaLpLead(lead.attribution)) ns.meta_lp = true;
+    if (isPaidLpLead(lead.attribution, new URL(request.url).hostname)) ns.paid_lp = true;
+    if (rowId) {
+      await stampNotifyStatus(env, rowId, ns);
+    } else if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
+      // the first insert failed: one more try with the full row
+      await fetch(`${env.SUPABASE_URL}/rest/v1/marketing_form_submissions`, {
+        method: "POST",
+        headers: {
+          apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+          Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+          "Content-Type": "application/json", Prefer: "return=minimal",
+        },
+        body: JSON.stringify({ ...row, notify_status: ns }),
+      }).catch(() => null);
+    }
+
+    // Email is the primary delivery channel; SMS + DB are best-effort extras.
+    // A client who switched lead alerts off, or a screened-out pitch, still
+    // gets a clean 200 (bots and pitches learn nothing).
+    const ok = email === "sent" || email === "skipped:alert-off" || email === HELD;
+    const body: Record<string, unknown> = { ok, email, sms, db, prospect_sms: prospectSms, auto_reply: autoReply };
+    // Diagnostic only: expose the resolved recipient on explicit TEST submissions
+    // so re-tests can verify routing. Never included on real leads.
+    if (lead.description.includes("TEST")) body.to = toEmail;
+    return { ok, body };
+  };
+
+  // THE VISITOR NEVER WAITS ON THE SCREEN (12-05): once the row is stored the
+  // lead is safe, so the browser gets its success (thank-you screen, pixel
+  // Lead) at once and the screen + alerts finish in waitUntil. A row we could
+  // NOT store keeps the old synchronous path (its answer depends on the email).
+  if (rowId && typeof waitUntil === "function") {
+    waitUntil(deliver().catch(() => null));
+    return json(isTest ? { ok: true, test: true, queued: true, row: { id: rowId } }
+      : isLaunchTest ? { ok: true, launch_test: true, queued: true, row: { id: rowId } } : { ok: true, queued: true });
   }
-
-  // Email is the primary delivery channel; SMS + DB are best-effort extras.
-  const ok = email === "sent";
-  const body: Record<string, unknown> = { ok, email, sms, db, prospect_sms: prospectSms, auto_reply: autoReply };
-  // Diagnostic only: expose the resolved recipient on explicit TEST submissions
-  // so re-tests can verify routing. Never included on real leads.
-  if (lead.description.includes("TEST")) body.to = toEmail;
-  return json(body, ok ? 200 : 502);
+  const res = await deliver();
+  return json(res.body, res.ok ? 200 : 502);
 };

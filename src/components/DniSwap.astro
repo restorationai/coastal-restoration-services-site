@@ -26,10 +26,31 @@ import { brand } from "~/lib/brand";
   }}>
     (function () {
       function swap(fromFmt, fromRaw, toFmt, toRaw) {
+        // rankai:dni-variants (CSM 11-29, HomeLyft/Restoration Resource): page copy may print the number
+        // as "(xxx) xxx-xxxx" or "+1xxxxxxxxxx" whatever brand.phone holds; swap every form
+        if (!swap.inner) {
+          var d = String(fromRaw || "").replace(/\D/g, "").slice(-10);
+          if (d.length === 10) {
+            ["(" + d.slice(0, 3) + ") " + d.slice(3, 6) + "-" + d.slice(6), "+1" + d].forEach(function (v) {
+              if (v !== fromFmt) { swap.inner = true; try { swap(v, fromRaw, toFmt, toRaw); } finally { swap.inner = false; } }
+            });
+          }
+        }
         document.querySelectorAll('a[href^="tel:"]').forEach(function (a) {
           var href = a.getAttribute("href") || "";
           if (href.indexOf(fromRaw) !== -1 || href === "tel:" + fromFmt) {
             a.setAttribute("href", "tel:" + toRaw);
+          }
+        });
+        // rankai:dni-data-attrs (CSM 11-29): CSS prints numbers from data-* attributes
+        // (the header's stacked call button: content: attr(data-phone)); every data-*
+        // attribute holding the number is rewritten, not only data-phone
+        document.querySelectorAll("body *").forEach(function (el) {
+          for (var k = 0; k < el.attributes.length; k++) {
+            var at = el.attributes[k];
+            if (at.name.indexOf("data-") === 0 && at.value.indexOf(fromFmt) !== -1) {
+              el.setAttribute(at.name, at.value.split(fromFmt).join(toFmt));
+            }
           }
         });
         var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -106,9 +127,12 @@ import { brand } from "~/lib/brand";
         return saved && saved.s;
       }
       function run() {
-        swap(op, opr, tp, tpr);
+        // rankai:dni-office-exempt (Santino 11-27): an office page shows the office's own line;
+        // the sitewide swap never runs there (attribution still records)
+        var officePage = /^\/locations\/[^\/]+\/?$/.test(location.pathname);
+        if (!officePage) swap(op, opr, tp, tpr);
         var src = attributedSource();
-        if (!src || !slug) return;
+        if (officePage || !src || !slug) return;
         fetch("https://restorationai.io/dni/" + slug + ".json")
           .then(function (r) { return r.json(); })
           .then(function (map) {

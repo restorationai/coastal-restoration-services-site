@@ -1,17 +1,53 @@
 ---
 import { brand } from "~/lib/brand";
+import { googleNameOr } from "~/lib/siteName";
 const is247 = /24\s*[\/x-]?\s*7|24 ?hours/i.test(String(brand.hours || ""));
+// HEADER NAME = THE FULL LONG-TAIL GOOGLE PROFILE NAME, OR NOTHING (Santino
+// 2026-12-04, scripts/header_name_rollout.py): shown only when the name is
+// brand + " - " + keywords: brand.dbaName, else brand.profileName (the main
+// Google profile), or on an office page (/locations/{office}/) that office's
+// own full profile name. A short name never shows (the logo already says it).
+// Brand on line 1 (bold), the keyword tail on line 2, in its own row under
+// the logo row; from 1024px it sits beside the logo when everything fits.
+const _sp = (v: unknown) => String(v || "").replace(/\s+/g, " ").trim();
+const _tailRe = /\s+[-\u2013\u2014|]\s+|[-\u2013\u2014](?=\s*24\s*\/\s*7)/;
+const _long = (v: string) => (_tailRe.test(v) ? v : "");
+const _office = (Astro.locals as { servingOffice?: { display_name?: string } }).servingOffice;
+const _officeName = Astro.url.pathname.startsWith("/locations/") ? _sp(_office?.display_name) : "";
+// ONE BUSINESS NAME (Santino 2026-12-06, scripts/site_name_match.py): a renaming
+// site (brand.headerName) shows brand.googleName; a plain full name splits after
+// the brand words it shares with displayName (line 1), the rest on line 2.
+const _words = (v: string) => v.split(" ").filter(Boolean);
+const _plainSplit = (v: string): string[] => {
+  const a = _words(v);
+  const b = _words(_sp(brand.displayName).replace(/[\s,]+(?:inc|llc|l\.l\.c|corp|corporation|co|ltd|pllc)\.?$/i, ""));
+  let k = 0;
+  while (k < a.length && k < b.length && a[k].toLowerCase() === b[k].toLowerCase()) k++;
+  return k > 0 && k < a.length ? [a.slice(0, k).join(" "), a.slice(k).join(" ")] : [];
+};
+const _gn = Boolean((brand as { headerName?: boolean }).headerName)
+  ? _sp((brand as { googleName?: string }).googleName) : "";
+const fullName = _officeName
+  ? _long(_officeName)
+  : (_gn && (_long(_gn) || (_plainSplit(_gn).length ? _gn : "")))
+    || _long(_sp((brand as { dbaName?: string }).dbaName)) || _long(_sp((brand as { profileName?: string }).profileName));
+const _dashed = _tailRe.test(fullName);
+const [_nameHead, ..._nameTail] = _dashed ? fullName.split(_tailRe) : _plainSplit(fullName);
+const headerName = _sp(_nameHead);
+const descriptor = _sp(_nameTail.join(" - "));
+const nameSep = _dashed ? " - " : " ";
+const showHeaderName = Boolean(headerName && descriptor);
 ---
 
 <header class="bg-white text-dark-900 sticky top-0 z-50 border-b border-dark/10 shadow-md">
-  <div class="container-wide flex items-center justify-between gap-3 sm:gap-6 h-20">
-    <a href="/" class="flex items-center gap-3 no-underline text-dark-900 group min-w-0">
+  <div class={showHeaderName ? "container-wide flex items-center justify-between gap-2 sm:gap-6 lg:gap-4 xl:gap-6 h-20 max-sm:px-4" : "container-wide flex items-center justify-between gap-3 sm:gap-6 h-20"}>
+    <a href="/" class="flex items-center gap-3 no-underline text-dark-900 group min-w-0 xl:flex-shrink-0">
       {brand.logoUrl && (
-        <img src={brand.logoUrl} alt={`${brand.displayName} logo`} class="h-14 md:h-16 w-auto max-w-[30vw] sm:max-w-[200px] md:max-w-[240px] object-contain object-left group-hover:scale-105 transition-transform" width="64" height="64" loading="eager" />
+        <img src={brand.logoUrl} alt={`${googleNameOr(brand.displayName)} logo`} class="h-14 md:h-[72px] w-auto max-w-[30vw] sm:max-w-[200px] md:max-w-[270px] object-contain object-left group-hover:scale-105 transition-transform" data-logo-size="1215" width="64" height="64" loading="eager" />
       )}
     </a>
 
-    <nav class="hidden lg:flex items-center gap-6 text-[11px] font-black uppercase tracking-widest h-full">
+    <nav class={showHeaderName ? "hidden lg:flex items-center gap-4 2xl:gap-6 text-[11px] font-black uppercase tracking-wider 2xl:tracking-widest h-full whitespace-nowrap flex-shrink-0" : "hidden lg:flex items-center gap-6 text-[11px] font-black uppercase tracking-widest h-full"}>
       <a href="/emergency/" class="text-dark-900 underline decoration-[3px] underline-offset-8 hover:text-primary-500 transition-colors py-8">Emergency</a>
       <a href="/services/" class="hover:text-primary-400 no-underline transition-colors py-8">Services</a>
       <a href="/service-areas/" class="hover:text-primary-400 no-underline transition-colors py-8">Areas</a>
@@ -22,11 +58,15 @@ const is247 = /24\s*[\/x-]?\s*7|24 ?hours/i.test(String(brand.hours || ""));
     </nav>
 
     <div class="flex items-center gap-2 flex-shrink-0">
-      <a href={`tel:${brand.phoneRaw}`} class={`${(brand as {hideMobileHeaderCall?: boolean}).hideMobileHeaderCall ? "hidden sm:block " : ""}btn-primary text-sm md:text-base px-4 sm:px-6 py-3 md:py-4 shadow-primary-900/40 text-center leading-tight font-black`}>
-        <span class="hidden sm:block tracking-wide whitespace-nowrap">Call Us Now <span aria-hidden="true">•</span> {brand.phone}</span>
-        <span class="sm:hidden flex flex-col items-center gap-0.5">
-          <span class="text-[11px] font-black tracking-[0.15em] opacity-90 uppercase">Call Us Now</span>
-          <span class="font-black tracking-wide whitespace-nowrap">{brand.phone}</span>
+      {/* rankai:call-once (AI Search 2026-11-27): the stacked small-screen copy of the call
+          button prints its words from data-label / data-phone via CSS, so the button's text is
+          in the HTML once (AI readers saw "Call Us Now (number)" twice). DNI swaps data-phone
+          too (DniSwap). Same boxes, same type: the look is unchanged. */}
+      <a href={`tel:${brand.phoneRaw}`} class={`${(brand as {hideMobileHeaderCall?: boolean}).hideMobileHeaderCall ? "hidden sm:block " : ""}btn-primary text-sm md:text-base px-4 sm:px-6 py-3 md:py-4${showHeaderName ? " lg:py-2 xl:py-4" : ""} shadow-primary-900/40 text-center leading-tight font-black`}>
+        <span class={showHeaderName ? "hidden sm:block lg:hidden xl:block tracking-wide whitespace-nowrap" : "hidden sm:block tracking-wide whitespace-nowrap"}>Call Us Now <span aria-hidden="true">•</span> {brand.phone}</span>
+        <span class={showHeaderName ? "sm:hidden lg:flex xl:hidden flex flex-col items-center gap-0.5" : "sm:hidden flex flex-col items-center gap-0.5"}>
+          <span class="text-[11px] font-black tracking-[0.15em] opacity-90 uppercase before:content-[attr(data-label)]" data-label="Call Us Now"></span>
+          <span class="font-black tracking-wide whitespace-nowrap before:content-[attr(data-phone)]" data-phone={brand.phone}></span>
         </span>
       </a>
       <button id="mobile-nav-toggle" type="button" class="lg:hidden inline-flex flex-col items-center justify-center w-11 h-11 gap-[5px] rounded-md border border-dark/20 text-dark-900 flex-shrink-0" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-nav">
@@ -36,6 +76,14 @@ const is247 = /24\s*[\/x-]?\s*7|24 ?hours/i.test(String(brand.hours || ""));
       </button>
     </div>
   </div>
+
+  {showHeaderName && (
+    <div data-rankai="name-row" class="hidden lg:block container-wide max-sm:px-4 pb-2">
+      <a href="/" data-rankai="name-block" class="block no-underline text-current leading-snug text-[15px] sm:text-base font-normal normal-case tracking-normal">
+        <span data-rankai="brand-name" class="font-black">{headerName}</span><span data-rankai="name-sep">{nameSep}</span><span data-rankai="name-descriptor" class="font-semibold opacity-80 text-[0.875em]">{descriptor}</span>
+      </a>
+    </div>
+  )}
 
   <nav id="mobile-nav" class="lg:hidden hidden border-t border-dark/10 bg-white text-dark-900" aria-label="Mobile">
     <a href="/emergency/" class="block px-6 py-3.5 text-sm font-black uppercase tracking-widest text-primary-600 no-underline">Emergency</a>
@@ -56,6 +104,74 @@ const is247 = /24\s*[\/x-]?\s*7|24 ?hours/i.test(String(brand.hours || ""));
         var open = nav.classList.toggle("hidden") === false;
         btn.setAttribute("aria-expanded", String(open));
       });
+    })();
+  </script>
+  <script is:inline>
+    (function () {
+      // HEADER NAME FIT (Santino 2026-12-04): the full long-tail name sits in
+      // its own row under the logo row, brand then keyword tail, two lines at
+      // most (the type steps down to fit, never under 11px). From 1024px it
+      // moves up beside the logo when the whole row fits: brand line 1, tail
+      // line 2, neither wrapping, nothing overlapping or pushed off the edge.
+      var blk = document.querySelector('[data-rankai="name-block"]');
+      if (!blk) return;
+      var below = blk.parentElement, hdr = blk.closest("header");
+      var bn = blk.querySelector('[data-rankai="brand-name"]');
+      var sep = blk.querySelector('[data-rankai="name-sep"]');
+      var tl = blk.querySelector('[data-rankai="name-descriptor"]');
+      var link = hdr && hdr.querySelector('a[href="/"]:not([data-rankai])');
+      var row = link && link.parentElement, lastW = -1;
+      function lines(el) {
+        var cs = getComputedStyle(el), lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.375;
+        return Math.round(el.getBoundingClientRect().height / lh);
+      }
+      function beside(on) {
+        if (on) { row.insertBefore(blk, link.nextSibling); } else { below.appendChild(blk); }
+        below.style.display = on ? "none" : "";
+        blk.style.flex = on ? "0 1 auto" : "";
+        blk.style.minWidth = on ? "0" : "";
+        blk.style.marginRight = on ? "auto" : "";
+        link.style.flexGrow = on ? "0" : "";
+        bn.style.display = tl.style.display = on ? "block" : "";
+        bn.style.whiteSpace = tl.style.whiteSpace = on ? "nowrap" : "";
+        sep.style.display = on ? "none" : "";
+      }
+      function hit(a, b) {
+        return Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1
+          && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+      }
+      function besideFits() {
+        if (row.scrollWidth > row.clientWidth + 1 || blk.scrollWidth > blk.clientWidth + 1) return false;
+        var br = blk.getBoundingClientRect(), rr = row.getBoundingClientRect();
+        if (br.top < rr.top - 1 || br.bottom > rr.bottom + 1) return false;
+        var im = link.querySelector("img");
+        if (im && im.getBoundingClientRect().right > link.getBoundingClientRect().right + 1) return false;
+        var its = row.querySelectorAll("a, button, img");
+        for (var i = 0; i < its.length; i++) {
+          var it = its[i];
+          if (it === blk || blk.contains(it) || it.contains(blk) || !it.offsetWidth) continue;
+          var r = it.getBoundingClientRect();
+          if (hit(br, r) || r.right > rr.right + 1) return false;
+        }
+        return true;
+      }
+      function fit() {
+        if (window.innerWidth === lastW) return;
+        lastW = window.innerWidth;
+        blk.style.fontSize = "";
+        if (link && row) beside(false);
+        if (window.innerWidth >= 1024 && link && row && row.contains(link)) {
+          beside(true);
+          if (besideFits()) return;
+          beside(false);
+        }
+        var fs = parseFloat(getComputedStyle(blk).fontSize);
+        while (lines(blk) > 2 && fs > 11) { fs -= 0.5; blk.style.fontSize = fs + "px"; }
+      }
+      fit();
+      addEventListener("resize", fit);
+      addEventListener("load", function () { lastW = -1; fit(); });
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { lastW = -1; fit(); });
     })();
   </script>
 </header>

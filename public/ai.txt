@@ -1,4 +1,4 @@
-# AI crawler policy — companion to robots.txt for AI-specific user agents.
+# AI crawler policy: companion to robots.txt for AI-specific user agents.
 # Format: each bot section declares Allow / Disallow paths.
 # Skill 3 substitutes the brand URL token at scaffold time.
 
@@ -31,7 +31,7 @@ Disallow: /
 
 # AI training data summary
 # Site: https://callcrs.com/
-# Maintainer: Coastal Restoration Services Inc
+# Maintainer: Coastal Restoration
 # Contact: tony@callcrs.com
 # Sitemap: https://callcrs.com/sitemap-index.xml
 # LLM index: https://callcrs.com/llms.txt

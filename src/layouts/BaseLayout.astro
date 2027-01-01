@@ -1,6 +1,8 @@
 ---
+import VoteBanner from "~/components/VoteBanner.astro";
 import "~/styles/global.css";
 import { brand } from "~/lib/brand";
+import { callNowLabel } from "~/lib/availability";
 import Analytics from "~/components/Analytics.astro";
 import Header from "~/components/Header.astro";
 import Footer from "~/components/Footer.astro";
@@ -9,6 +11,7 @@ import Schema from "~/components/Schema.astro";
 import Breadcrumb from "~/components/Breadcrumb.astro";
 import { Phone } from "@lucide/astro";
 import type { PageSchemaContext } from "~/lib/schema";
+import { serviceRegion, areaPlace, pageServiceRegion } from "~/lib/region";
 
 type Props = {
   title: string;
@@ -75,7 +78,13 @@ function fitTitle(raw: string): string {
   // 4) Last resort: truncate on a word boundary.
   const cut = t.slice(0, MAX + 1);
   const space = cut.lastIndexOf(" ");
-  return (space > 40 ? cut.slice(0, space) : t.slice(0, MAX)).trim();
+  let out = (space > 40 ? cut.slice(0, space) : t.slice(0, MAX)).trim();
+  // never end on a dangling connector ("...North Las Vegas, NV & the Las Vegas",
+  // Desert Valley 12-02): back off to the last whole phrase
+  const amp = out.lastIndexOf(" & ");
+  if (amp > 30 && t.length > out.length) out = out.slice(0, amp);
+  out = out.replace(/(?:\s+(?:&|and|the|of|in|for|to|\||-))+\s*$/i, "").replace(/[\s,;:]+$/, "");
+  return out.trim();
 }
 const pageTitle = fitTitle(title);
 
@@ -104,6 +113,7 @@ const ctx: PageSchemaContext = {
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="only light" />
     <meta name="theme-color" content="#ffffff" />
     <title>{pageTitle}</title>
     <meta name="description" content={meta_description} />
@@ -160,10 +170,11 @@ const ctx: PageSchemaContext = {
     </style>
   </head>
   <body class="min-h-screen flex flex-col">
+    <VoteBanner />
     <div class="hidden md:block bg-primary-600 text-white text-xs md:text-sm font-bold text-center py-2 px-4 tracking-wider">
       {isLicensed
-        ? <>Licensed &amp; Insured &middot; {brand.primaryCity}, {brand.primaryState}{" "}{brand.specialistPhrase}</>
-        : <>{brand.primaryCity}, {brand.primaryState}{" "}{brand.specialistPhrase} &middot; {brand.announcementSuffix}</>}
+        ? <>Licensed &amp; Insured &middot; {pageServiceRegion(Astro.locals) ? <>Serving {pageServiceRegion(Astro.locals)} &middot;</> : areaPlace}{" "}{brand.specialistPhrase}</>
+        : <>{pageServiceRegion(Astro.locals) ? <>Serving {pageServiceRegion(Astro.locals)} &middot;</> : areaPlace}{" "}{brand.specialistPhrase} &middot; {brand.announcementSuffix}</>}
     </div>
     <Header />
     <Breadcrumb trail={breadcrumb} />
@@ -173,7 +184,7 @@ const ctx: PageSchemaContext = {
     <Footer />
     <a href={`tel:${brand.phoneRaw}`} class="fixed bottom-0 inset-x-0 z-40 md:hidden flex items-center justify-center gap-3 bg-primary-600 text-white font-black py-4 text-base shadow-[0_-4px_24px_theme(colors.primary.600/35%)] border-t border-primary-700">
       <Phone size={18} strokeWidth={3} />
-      Call Now: {brand.phone}
+      {callNowLabel}: {brand.phone}
     </a>
     <DniSwap />
   </body>

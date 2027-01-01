@@ -4,6 +4,8 @@
 // the runtime view that Astro renders.
 
 import { brand, entityId } from "./brand";
+import { googleNameOr } from "./siteName";
+import { pageDates, pagePath } from "./pageDates";
 
 export type PageSchemaContext = {
   archetype: string;
@@ -32,10 +34,51 @@ export type PageSchemaContext = {
 
 const safe = (v: unknown) => (v == null || v === "" ? undefined : v);
 
+// rankai:credential-schema (Santino 2026-11-26). Every verified credential
+// (brand.ts credentials, written by scripts/credentials_rollout.py from the one
+// store) as hasCredential: credentialCategory license | certification |
+// accreditation, recognizedBy the issuer, identifier = the number on file.
+// IICRC courses held by the technicians (holder "technicians") are not the
+// company's credential and stay out. The BBB profile itself stays in sameAs.
+type SchemaCredential = { name: string; kind?: string; number?: string; authority?: string; url?: string; state?: string; holder?: string };
+const SCHEMA_CREDENTIALS = ((brand as { credentials?: SchemaCredential[] }).credentials || [])
+  .filter((c) => c && c.name && c.holder !== "technicians");
+function credentialSchema() {
+  if (!SCHEMA_CREDENTIALS.length) return {};
+  return {
+    hasCredential: SCHEMA_CREDENTIALS.map((c) => ({
+      "@type": "EducationalOccupationalCredential",
+      name: c.kind === "license" && c.state && !c.name.includes(c.state) ? `${c.state} ${c.name}` : c.name,
+      credentialCategory: c.kind || "certification",
+      ...(c.number ? { identifier: c.number } : {}),
+      ...(c.authority ? { recognizedBy: { "@type": "Organization", name: c.authority } } : {}),
+      ...(c.kind === "license" && c.state ? { validIn: { "@type": "AdministrativeArea", name: c.state } } : {}),
+      ...(c.url ? { url: c.url } : {}),
+    })),
+  };
+}
+// rankai:credential-schema end
+
 // 24/7 gate — same brand.hours regex as the Header announcement bar. Only 24/7
 // restoration brands get the EmergencyService typing; scheduled-hours trades
 // (e.g. construction) stay plain LocalBusiness.
 const IS_247 = /24\s*[\/x-]?\s*7|24 ?hours/i.test(String(brand.hours || ""));
+
+// rankai:schema-hours (Santino 2026-11-21): the hours Google
+// reads. AVAILABILITY 24/7 is the default for every trade (the AI receptionist
+// answers day and night, scripts/availability.py); brand.openingHoursSpec is
+// written by scripts/schema_hours.py: 24/7 when brand.available247, else the
+// client's real Google hours, else none. A brand.ts without the field: 24/7
+// unless brand.available247 is false. EmergencyService typing (IS_247 above)
+// stays on the emergency-service rule, not on availability.
+type HoursSpec = { days: string[]; opens: string; closes: string };
+const _b = brand as { openingHoursSpec?: HoursSpec[]; available247?: boolean };
+const HOURS_SPEC: HoursSpec[] = Array.isArray(_b.openingHoursSpec)
+  ? _b.openingHoursSpec
+  : _b.available247 === false
+    ? []
+    : [{ days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+         opens: "00:00", closes: "23:59" }];
 
 function localBusiness(ctx: PageSchemaContext) {
   // City×service pages get the teardown upgrades: EmergencyService typing
@@ -50,7 +93,7 @@ function localBusiness(ctx: PageSchemaContext) {
     // When a registered DBA exists it IS the business name (matches the
     // GBP + every citation BrightLocal builds); the pre-rename brand stays
     // discoverable as alternateName so Google links old and new identities.
-    name: brand.dbaName || brand.displayName,
+    name: googleNameOr(brand.dbaName || brand.displayName),
     legalName: brand.legalName,
     alternateName: brand.dbaName
       ? [brand.displayName, brand.shortName].filter(
@@ -75,13 +118,18 @@ function localBusiness(ctx: PageSchemaContext) {
       latitude: brand.lat,
       longitude: brand.lng,
     },
-    openingHoursSpecification: {
-      "@type": "OpeningHoursSpecification",
-      dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
-      opens: "00:00",
-      closes: "23:59",
-    },
+    ...(HOURS_SPEC.length
+      ? {
+          openingHoursSpecification: HOURS_SPEC.map((h) => ({
+            "@type": "OpeningHoursSpecification",
+            dayOfWeek: h.days,
+            opens: h.opens,
+            closes: h.closes,
+          })),
+        }
+      : {}),
     sameAs: brand.sameAsUrls,
+    ...credentialSchema(),
     foundingDate: brand.foundedYear,
     // AggregateRating — values come straight from the live Google Business Profile,
     // synced into brand.ts by scripts/sync_brand_reviews.py (never hand-edited; we
@@ -104,7 +152,7 @@ function localBusiness(ctx: PageSchemaContext) {
           // data-gated, never invented). Deliberately not meta_description:
           // plan-generated meta copy can carry claims the brand data doesn't back.
           description: safe(ctx.dispatch_sentence) ?? safe(ctx.meta_description),
-          dateModified: String(ctx.date_modified || new Date().toISOString()).slice(0, 10),
+          ...(ctx.date_modified ? { dateModified: String(ctx.date_modified).slice(0, 10) } : {}),
         }
       : {}),
   };
@@ -115,7 +163,7 @@ function organization() {
     "@context": "https://schema.org",
     "@type": "Organization",
     "@id": `${brand.canonicalUrl}/#organization`,
-    name: brand.dbaName || brand.legalName,
+    name: googleNameOr(brand.dbaName || brand.legalName),
     legalName: brand.legalName,
     alternateName: brand.dbaName
       ? [brand.displayName, brand.shortName].filter(
@@ -127,6 +175,7 @@ function organization() {
     email: brand.email,
     foundingDate: brand.foundedYear,
     sameAs: brand.sameAsUrls,
+    ...credentialSchema(),
   };
 }
 
@@ -178,7 +227,7 @@ function blogPosting(ctx: PageSchemaContext) {
   // `author`, from companies.account_owner_name) when we have one, else the
   // business. The publisher is the LocalBusiness entity itself (same @id as
   // the site-wide LocalBusiness node), not an anonymous Organization.
-  const bizName = brand.dbaName || brand.displayName;
+  const bizName = googleNameOr(brand.dbaName || brand.displayName);
   const author = ctx.author_name
     ? {
         "@type": "Person",
@@ -204,6 +253,12 @@ function blogPosting(ctx: PageSchemaContext) {
       telephone: brand.phoneRaw,
       logo: { "@type": "ImageObject", url: brand.logoUrl },
       image: brand.logoUrl,
+      // rankai:blog-rating (Santino 2026-11-17): the client's live Google rating on the
+      // post's LocalBusiness, the same values and gate as the site-wide node.
+      ...(safe(brand.gbpRatingValue) && safe(brand.gbpReviewCount)
+        ? { aggregateRating: { "@type": "AggregateRating", ratingValue: brand.gbpRatingValue,
+            reviewCount: brand.gbpReviewCount, bestRating: "5", worstRating: "1" } }
+        : {}),
       address: {
         "@type": "PostalAddress",
         streetAddress: brand.streetAddress,
@@ -232,7 +287,7 @@ function videoObject(ctx: PageSchemaContext) {
     ...(ctx.video_transcript ? { transcript: ctx.video_transcript } : {}),
     publisher: {
       "@type": "Organization",
-      name: brand.displayName,
+      name: googleNameOr(brand.displayName),
       logo: { "@type": "ImageObject", url: brand.logoUrl },
     },
   };
@@ -277,8 +332,32 @@ const RESOLVERS: Record<string, (ctx: PageSchemaContext) => unknown | undefined>
   // "aggregate-rating" is embedded inside local-business, not emitted standalone
 };
 
-export function renderSchema(stubs: string[], ctx: PageSchemaContext): unknown[] {
-  return stubs
-    .map((s) => RESOLVERS[s]?.(ctx))
-    .filter((x) => x !== undefined && x !== null);
+// rankai:page-dates (AI Search 2026-11-27). Every page's real content dates
+// (~/lib/pageDates, from git history; the sitemap lastmod reads the same file):
+// a WebPage node with datePublished + dateModified, the BlogPosting's
+// dateModified and the city x service LocalBusiness dateModified.
+function webPage(ctx: PageSchemaContext, d: { modified: string; published: string }) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "@id": `${brand.canonicalUrl}${pagePath(ctx.url)}#webpage`,
+    url: `${brand.canonicalUrl}${pagePath(ctx.url)}`,
+    name: ctx.title,
+    datePublished: d.published,
+    dateModified: d.modified,
+    isPartOf: { "@id": `${brand.canonicalUrl}/#website` },
+    about: { "@id": entityId },
+    inLanguage: "en-US",
+  };
 }
+
+export function renderSchema(stubs: string[], ctx: PageSchemaContext): unknown[] {
+  const d = pageDates(ctx.url);
+  const c: PageSchemaContext = d ? { ...ctx, date_modified: d.modified, post_updated_at: d.modified } : ctx;
+  const blocks = stubs
+    .map((s) => RESOLVERS[s]?.(c))
+    .filter((x) => x !== undefined && x !== null);
+  if (d && !stubs.includes("blog-posting")) blocks.push(webPage(c, d));
+  return blocks;
+}
+// rankai:page-dates end
