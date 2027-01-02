@@ -19,7 +19,7 @@ When water soaks through your subfloor, smoke odor settles into your drywall, or
 
 ## Services we handle
 
-**Water Damage Restoration**, A burst pipe or appliance leak can saturate structural materials faster than it looks from the surface. We locate hidden moisture, extract standing water, and dry everything down to prevent secondary damage like warping and mold growth.
+**[Water Damage Restoration](/services/water-damage-restoration/)**, A burst pipe or appliance leak can saturate structural materials faster than it looks from the surface. We locate hidden moisture, extract standing water, and dry everything down to prevent secondary damage like warping and mold growth.
 
 **Fire & Smoke Damage Restoration**, Even after the flames are out, smoke residue keeps working, etching surfaces, corroding metal, and embedding odor into insulation and framing. We remove damaged material, clean affected surfaces, and address odor at the source rather than masking it.
 

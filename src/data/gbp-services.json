@@ -1,5 +1,6 @@
 {
   "basement-flooding-cleanup": [
+    "Basement Dehumidification",
     "Basement Flood Cleanup",
     "Flooded Basement Cleanup"
   ],
@@ -12,7 +13,8 @@
   ],
   "emergency-board-up-tarping": [
     "Emergency Board Up",
-    "Emergency Tarping"
+    "Emergency Tarping",
+    "Window Board Up"
   ],
   "emergency-plumbing": [
     "Emergency Plumber",
@@ -73,6 +75,9 @@
     "Wind Damage Repair",
     "Wind Damage Restoration"
   ],
+  "trauma-scene-cleanup": [
+    "Crime Scene Cleanup"
+  ],
   "vandalism-graffiti-removal": [
     "Graffiti Removal"
   ],
@@ -93,5 +98,8 @@
     "Water Mitigation",
     "Wet Drywall Repair",
     "Wood Floor Water Damage Repair"
+  ],
+  "water-leak-detection": [
+    "Leak Detection"
   ]
 }
